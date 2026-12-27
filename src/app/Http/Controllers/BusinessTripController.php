@@ -1149,8 +1149,8 @@ class BusinessTripController extends Controller
             'place_end' => 'required|string|max:200',
             'datetime_start' => 'required|date',
             'datetime_end' => 'required|date|after:datetime_start',
-            'datetime_border_crossing_start' => 'sometimes|required|date',
-            'datetime_border_crossing_end' => 'sometimes|required|date',
+            'datetime_border_crossing_start' => 'sometimes|required|date|after_or_equal:datetime_start',
+            'datetime_border_crossing_end' => 'sometimes|required|date|after_or_equal:datetime_border_crossing_start|before_or_equal:datetime_end',
             'conclusion' => 'sometimes|required|string|max:5000',
             'sofia_id' => 'string|max:40'
         ];
