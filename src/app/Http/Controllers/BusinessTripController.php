@@ -203,7 +203,7 @@ class BusinessTripController extends Controller
         try {
             // Logic to store iban
             if(isset($request->storeIban)){
-                User::updateIbanOfUserWithId($targetUserId,$request->iban);
+                User::updateIbanOfUserWithId($targetUserId, $validatedTripData['iban']);
             }
 
             // Logic to store the trip based on the validated data
@@ -1165,13 +1165,15 @@ class BusinessTripController extends Controller
     private static function validateFixedTripData(Request $request): array
     {
         $validatedData = $request->validate([
-            'iban' => 'required|string|max:34',
+            'iban' => 'required|string|max:34|not_regex:/\s/',
             'country_id' => 'required|exists:countries,id',
             'transport_id' => 'required|exists:transports,id',
             'place' => 'required|string|max:200',
             'trip_purpose_id' => 'required|integer|min:0',
             'purpose_details' => 'nullable|string|max:200',
             'spp_symbol_id' => 'required|exists:spp_symbols,id',
+        ], [
+            'iban.not_regex' => 'Číslo účtu nesmie obsahovať medzery.',
         ]);
 
         // Set the type of trip based on the selected country
@@ -1214,8 +1216,10 @@ class BusinessTripController extends Controller
                 'organiser_name' => 'required|string|max:100',
                 'ico' => 'nullable|string|max:8',
                 'organiser_address' => 'required|string|max:200',
-                'organiser_iban' => 'required|string|max:34',
+                'organiser_iban' => 'required|string|max:34|not_regex:/\s/',
                 'amount' => 'required|string|max:20',
+            ], [
+                'organiser_iban.not_regex' => 'Číslo účtu organizácie nesmie obsahovať medzery.',
             ]);
 
             return array(true, self::array_key_replace(
