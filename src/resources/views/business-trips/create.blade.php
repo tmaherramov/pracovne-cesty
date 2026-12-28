@@ -190,7 +190,7 @@
                 <div class="form-row align-items-center">
                     <div class="col-md col-12">
                         <x-dropdown-input name="spp_symbol_id" label="ŠPP prvok 1 (vyberte prázdny, ak sa doplní ručne):" :values="$spp_symbols"
-                           :selected="$old_spp_symbol_id" />
+                           :selected="$old_spp_symbol_id" copyable />
 
                     </div>
                     <div class="col-md col-12">
@@ -202,7 +202,7 @@
                         <div class="col-md col-12">
                             <x-dropdown-input name="reimbursement_spp_symbol_id" label="ŠPP prvok 2"
 					      :values="$spp_symbols"
-                                              :selected="$old_reimbursement_spp_symbol_id"/>
+                                              :selected="$old_reimbursement_spp_symbol_id" copyable/>
                         </div>
                         <div class="col-md col-12">
                             <x-simple-input name="reimbursement_date" type="date" label="Dátum vrátenia peňazí"/>

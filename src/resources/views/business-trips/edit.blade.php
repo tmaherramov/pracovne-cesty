@@ -320,7 +320,7 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                 <div class="form-row align-items-center">
                     <div class="col-md col-12">
                         <x-dropdown-input name="spp_symbol_id" label="ŠPP prvok 1 (vyberte prázdny, ak sa doplní ručne):" :values="$spp_symbols"
-                                          :selected="$old_spp_symbol_id"/>
+                                          :selected="$old_spp_symbol_id" copyable/>
                     </div>
                     <div class="col-md col-12">
                         <x-checkbox name="reimbursement" label="Refundovať" control="reimbursementShow"
@@ -333,7 +333,7 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                         <div class="col-md col-12">
                             <x-dropdown-input name="reimbursement_spp_symbol_id" label="ŠPP prvok 2"
                                               :values="$spp_symbols"
-                                              :selected="$spp2"/>
+                                              :selected="$spp2" copyable/>
                         </div>
                         <div class="col-md col-12">
                             <x-simple-input name="reimbursement_date" type="date" label="Dátum vrátenia peňazí"
