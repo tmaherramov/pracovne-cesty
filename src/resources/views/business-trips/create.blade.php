@@ -123,7 +123,11 @@
                              :selected="$old_transport_id" />
                     </div>
                 </div>
-
+                <div class="form-row">
+                    <div class="col-12">
+                        <x-textarea name="co_travelers" label="Spolucestujúci" :rows="4" />
+                    </div>
+                </div>
             </x-content-section>
 
             <x-content-section title="Cieľ cesty">
@@ -143,7 +147,7 @@
                              :selected="$old_trip_purpose_id" />
                     </div>
                     <div class="col-md col-12">
-                        <x-textarea name="purpose_details" label="Špecifikácia účelu"></x-textarea>
+                        <x-textarea name="purpose_details" label="Inštitúcia"></x-textarea>
                     </div>
                 </div>
 

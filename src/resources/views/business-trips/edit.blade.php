@@ -208,6 +208,11 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                                           :selected="$old_transport_id"/>
                     </div>
                 </div>
+                <div class="form-row">
+                    <div class="col-12">
+                        <x-textarea name="co_travelers" label="Spolucestujúci" :rows="4" />
+                    </div>
+                </div>
             </x-content-section>
 
             <x-content-section
@@ -229,7 +234,7 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                                           :selected="$trip->trip_purpose_id"/>
                     </div>
                     <div class="col-md col-12">
-                        <x-textarea name="purpose_details" label="Špecifikácia účelu"
+                        <x-textarea name="purpose_details" label="Inštitúcia"
                                     :value="$trip->purpose_details ?? ''"></x-textarea>
                     </div>
                 </div>
