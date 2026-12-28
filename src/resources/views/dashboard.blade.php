@@ -8,6 +8,17 @@
     $selectedUser = $selectedUserId ? User::find($selectedUserId) : null;
     $selectedUserName = $selectedUser ? $selectedUser->first_name.' '.$selectedUser->last_name : '';
     $visibleUsersStatus = request('inactive') == 'true' ? UserStatus:: INACTIVE : UserStatus::ACTIVE;
+
+    $groupedUsers = ($isAdmin && $users)
+        ? $users
+            ->filter(fn ($u) => $u->status == $visibleUsersStatus)
+            ->groupBy(function ($u) {
+                $lastName = trim((string) $u->last_name);
+                return $lastName !== ''
+                    ? mb_strtoupper(mb_substr($lastName, 0, 1, 'UTF-8'), 'UTF-8')
+                    : '#';
+            })
+        : collect();
 @endphp
 
 <x-layout>
@@ -79,12 +90,18 @@
 
                     <div class="my-3"></div>
 
-                    @foreach($users as $user)
-                        @if($user['status'] == $visibleUsersStatus)
-                        <x-overview-item :ref="route('homepage', ['user' => $user->id, 'user_type' => $selectedUserType?->value, 'sort' => request('sort'), 'inactive' => request('inactive')])">
-                            {{$user->last_name.' '.$user->first_name.' ' }}</x-overview-item>
-                        @endif
-                    @endforeach
+                    @forelse($groupedUsers as $letter => $letterUsers)
+                        <div class="bg-light text-muted font-weight-bold small px-3 py-1 border-bottom">
+                            {{ $letter }}
+                        </div>
+                        @foreach($letterUsers as $user)
+                            <x-overview-item :ref="route('homepage', ['user' => $user->id, 'user_type' => $selectedUserType?->value, 'sort' => request('sort'), 'inactive' => request('inactive')])">
+                                {{$user->last_name.' '.$user->first_name.' ' }}
+                            </x-overview-item>
+                        @endforeach
+                    @empty
+                        <p class="text-muted px-3 py-2 mb-0 small">Žiadni používatelia.</p>
+                    @endforelse
                     @if(request('user') != null)
                         <div class="mr-2 btn-group">
                             @if($selectedUser->status == UserStatus::ACTIVE)
