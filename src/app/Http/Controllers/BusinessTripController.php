@@ -26,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -1075,6 +1076,8 @@ class BusinessTripController extends Controller
         }
 
         try {
+            File::ensureDirectoryExists(storage_path(config('laratex.tempPath')));
+
             Log::info("Creating PDF object with template view path: " . $templatePath);
 
             return (new LaraTeX($templatePath))
@@ -1084,6 +1087,98 @@ class BusinessTripController extends Controller
         } catch (Exception $e) {
             Log::error("Error creating PDF object: " . $e->getMessage());
             return response()->json(['error' => 'Failed to create PDF object: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function downloadPrintableForm(BusinessTrip $trip): BinaryFileResponse|JsonResponse
+    {
+        if ($trip->state !== TripState::CONFIRMED) {
+            return response()->json(['error' => 'Form is available only for confirmed trips.'], 403);
+        }
+
+        $trip->load([
+            'user',
+            'country',
+            'transport',
+            'tripPurpose',
+            'sppSymbol.granteeUser',
+            'reimbursement.sppSymbol.granteeUser',
+            'conferenceFee',
+            'contributions',
+        ]);
+
+        $formatSpp = static function ($spp): string {
+            if (!$spp) {
+                return '';
+            }
+
+            $details = array_filter([$spp->agency, $spp->acronym]);
+            $grantee = $spp->granteeUser
+                ? $spp->granteeUser->first_name . ' ' . $spp->granteeUser->last_name
+                : 'Unknown';
+
+            if ($spp->granteeUser?->academic_degrees) {
+                $grantee .= ' (' . $spp->granteeUser->academic_degrees . ')';
+            }
+
+            return $spp->spp_symbol . ' - '
+                . (count($details) ? implode(', ', $details) . ', ' : '')
+                . $grantee;
+        };
+
+        $data = [
+            'tripTitle' => $trip->tripPurpose->name . ' ' . $trip->place,
+            'tripType' => $trip->type->inSlovak(),
+            'tripState' => $trip->state->inSlovak(),
+            'sofiaId' => $trip->sofia_id,
+            'firstName' => $trip->user->first_name,
+            'lastName' => $trip->user->last_name,
+            'academicDegrees' => $trip->user->academic_degrees ?? '',
+            'address' => $trip->user->address ?? '',
+            'personalId' => $trip->user->personal_id ?? '',
+            'personalIdAttendance' => $trip->user->personal_id_dochadzka ?? '',
+            'department' => $trip->user->department ?? '',
+            'iban' => $trip->iban ?? '',
+            'placeStart' => $trip->place_start,
+            'datetimeStart' => $trip->datetime_start->format('d.m.Y H:i'),
+            'placeEnd' => $trip->place_end,
+            'datetimeEnd' => $trip->datetime_end->format('d.m.Y H:i'),
+            'transport' => $trip->transport->name,
+            'destination' => $trip->place,
+            'country' => $trip->country->name,
+            'purpose' => $trip->tripPurpose->name,
+            'purposeDetails' => $trip->purpose_details ?? '',
+            'sppSymbol' => $formatSpp($trip->sppSymbol),
+            'hasReimbursement' => $trip->reimbursement !== null,
+            'reimbursementSppSymbol' => $formatSpp($trip->reimbursement?->sppSymbol),
+            'reimbursementDate' => $trip->reimbursement?->reimbursement_date?->format('d.m.Y') ?? '',
+            'hasConferenceFee' => $trip->conferenceFee !== null,
+            'organiserName' => $trip->conferenceFee?->organiser_name ?? '',
+            'organiserAddress' => $trip->conferenceFee?->organiser_address ?? '',
+            'organiserIco' => $trip->conferenceFee?->ico ?? '',
+            'organiserIban' => $trip->conferenceFee?->iban ?? '',
+            'conferenceFeeAmount' => $trip->conferenceFee?->amount ?? '',
+            'hasContributionsSection' => $trip->user->user_type->isExternal(),
+            'contributionOptions' => Contribution::all()->map(function ($contribution) use ($trip) {
+                $selectedContribution = $trip->contributions->firstWhere('id', $contribution->id);
+
+                return [
+                    'name' => $contribution->name,
+                    'detail' => $selectedContribution?->pivot->detail ?? '',
+                ];
+            }),
+            'tripNote' => $trip->note ?: 'K tejto pracovnej ceste nebola pridaná žiadna poznámka.',
+        ];
+
+        try {
+            File::ensureDirectoryExists(storage_path(config('laratex.tempPath')));
+
+            return (new LaraTeX('latex.printable_trip_form'))
+                ->with($data)
+                ->download("{$trip->sofia_id}_{$trip->user->last_name}_pracovna_cesta.pdf");
+        } catch (Exception $e) {
+            Log::error('Error creating printable trip form PDF: ' . $e->getMessage());
+            return response()->json(['error' => 'Failed to generate printable trip form.'], 500);
         }
     }
 

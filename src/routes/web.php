@@ -80,6 +80,10 @@ Route::controller(BusinessTripController::class)
                     ->can('view', 'trip')
                     ->name('export');
 
+                Route::get('/{trip}/printable-form', 'downloadPrintableForm')
+                    ->can('view', 'trip')
+                    ->name('printable-form');
+
                 // Download attachment in the trip
                 Route::get('/{trip}/attachment', 'getAttachment')
                     ->can('view', 'trip')

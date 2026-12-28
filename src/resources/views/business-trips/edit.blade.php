@@ -69,16 +69,24 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
 
 <x-layout>
     <x-content-box title="{{ $trip->tripPurpose->name.' '.$trip->place }}">
-        <div class="mb-3">
-            <span class="badge badge-pill badge-danger">
-            {{ $tripType->inSlovak() }}
-            </span>
-            <span class="badge badge-pill badge-danger">
-            Stav: {{ $trip->state->inSlovak()}}
-            </span>
-            <span class="badge badge-pill badge-danger">
-            Identifikátor: {{ $trip->sofia_id}}
-            </span>
+        <div class="mb-3 d-flex align-items-center justify-content-between">
+            <div>
+                <span class="badge badge-pill badge-danger">
+                {{ $tripType->inSlovak() }}
+                </span>
+                <span class="badge badge-pill badge-danger">
+                Stav: {{ $trip->state->inSlovak()}}
+                </span>
+                <span class="badge badge-pill badge-danger">
+                Identifikátor: {{ $trip->sofia_id}}
+                </span>
+            </div>
+            @if($tripState == TripState::CONFIRMED)
+                <a class="btn btn-outline-dark btn-sm"
+                   href="{{ route('trip.printable-form', ['trip' => $trip->id]) }}">
+                    Stiahnuť PDF
+                </a>
+            @endif
         </div>
 
         <div>
