@@ -188,13 +188,14 @@
             @endphp
             <x-content-section title="Financovanie" x-data="{reimbursementShow: {{$reimbursementShow ? 'true' : 'false'}} }">
                 <x-slot:description>
+                    Ak vyberiete možnosť <b>Bez náhrad</b>, nebudú Vám preplatené žiadne výdavky počas pracovnej cesty.
                     V prípade refundácie, prosím, vyberte ako <b>ŠPP prvok 2</b> ten prvok, z ktorého budú peniaze neskôr
                     vrátené do <b>ŠPP prvku 1</b>. Ako <b>dátum vrátenia peňazí</b> uveďte iba orientačný, predpokladaný dátum.
                 </x-slot:description>
                 <div class="form-row align-items-center">
                     <div class="col-md col-12">
                         <x-dropdown-input name="spp_symbol_id" label="ŠPP prvok 1 (vyberte prázdny, ak sa doplní ručne):" :values="$spp_symbols"
-                           :selected="$old_spp_symbol_id" copyable :grouped="true" />
+                           :selected="$old_spp_symbol_id" :pinned-values="['' => '', 'without_reimbursement' => 'Bez náhrad']" copyable :grouped="true" />
 
                     </div>
                     <div class="col-md col-12">

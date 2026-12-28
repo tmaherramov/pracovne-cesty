@@ -26,13 +26,14 @@ class BusinessTrip extends Model
         'datetime_border_crossing_end' => 'datetime',
 
         'meals_reimbursement' => 'boolean',
+        'spp_without_reimbursement' => 'boolean',
         'is_template' => 'boolean'
     ];
 
     protected $fillable = [
         'user_id', 'type', 'country_id', 'transport_id', 'place', 'event_url', 'upload_name', 'sofia_id',
         'state', 'datetime_start', 'datetime_end', 'place_start', 'place_end', 'datetime_border_crossing_start',
-        'datetime_border_crossing_end', 'trip_purpose_id', 'purpose_details', 'iban', 'conference_fee_id',
+        'datetime_border_crossing_end', 'trip_purpose_id', 'purpose_details', 'co_travelers', 'spp_without_reimbursement', 'iban', 'conference_fee_id',
         'reimbursement_id', 'spp_symbol_id', 'spp_symbol_id_2', 'spp_symbol_id_3', 'amount_eur', 'amount_eur_2',
         'amount_eur_3', 'travelling_expense_id', 'accommodation_expense_id',
         'participation_expense_id', 'insurance_expense_id', 'other_expense_id', 'allowance_expense_id',

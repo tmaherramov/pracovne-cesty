@@ -61,7 +61,9 @@ if (is_null($old_country_id)) $old_country_id = $trip->country_id;
 $old_trip_purpose_id = old('trip_purpose_id');
 if (is_null($old_trip_purpose_id)) $old_trip_purpose_id = $trip->trip_purpose_id;
 $old_spp_symbol_id = old('spp_symbol_id');
-if (is_null($old_spp_symbol_id)) $old_spp_symbol_id = $trip->spp_symbol_id;
+if (!session()->hasOldInput('spp_symbol_id')) {
+    $old_spp_symbol_id = $trip->spp_without_reimbursement ? 'without_reimbursement' : $trip->spp_symbol_id;
+}
 
 $old_sofia_id = old('sofia_id');
 if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
@@ -218,7 +220,8 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                 </div>
                 <div class="form-row">
                     <div class="col-12">
-                        <x-textarea name="co_travelers" label="Spolucestujúci" :rows="4" />
+                        <x-textarea name="co_travelers" label="Spolucestujúci" :rows="4"
+                                    :value="$trip->co_travelers ?? ''" />
                     </div>
                 </div>
             </x-content-section>
@@ -324,6 +327,7 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                 :disabled="(!$isAdmin && $tripState != TripState::NEW) || $tripState == TripState::CANCELLED">
 
                 <x-slot:description>
+                    Ak vyberiete možnosť <b>Bez náhrad</b>, nebudú Vám preplatené žiadne výdavky počas pracovnej cesty.
                     V prípade refundácie, prosím, vyberte ako <b>ŠPP prvok 2</b> ten prvok, z ktorého budú peniaze
                     neskôr
                     vrátené do <b>ŠPP prvku 1</b>. Ako <b>dátum vrátenia peňazí</b> uveďte iba orientačný, predpokladaný
@@ -333,7 +337,7 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                 <div class="form-row align-items-center">
                     <div class="col-md col-12">
                         <x-dropdown-input name="spp_symbol_id" label="ŠPP prvok 1 (vyberte prázdny, ak sa doplní ručne):" :values="$spp_symbols"
-                                          :selected="$old_spp_symbol_id" copyable :grouped="true"/>
+                                          :selected="$old_spp_symbol_id" :pinned-values="['' => '', 'without_reimbursement' => 'Bez náhrad']" copyable :grouped="true"/>
                     </div>
                     <div class="col-md col-12">
                         <x-checkbox name="reimbursement" label="Refundovať" control="reimbursementShow"

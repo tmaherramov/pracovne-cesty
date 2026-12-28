@@ -109,7 +109,7 @@
 \end{tabularx}
 \vspace{6pt}
 \field{Dopravný prostriedok}{\transport}\par
-\longfield{Spolucestujúci}{}
+\longfield{Spolucestujúci}{@foreach($coTravelers as $name)@latex($name)\newline @endforeach}
 
 \sectionTitle{Cieľ cesty}
 \begin{tabularx}{\linewidth}{@{}XX@{}}

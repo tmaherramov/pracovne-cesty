@@ -1,4 +1,4 @@
-@props(['name', 'values', 'label' => '', 'selected' => '', 'disabled' => false, 'control' => '', 'copyable' => false, 'grouped' => false])
+@props(['name', 'values', 'label' => '', 'selected' => '', 'disabled' => false, 'control' => '', 'copyable' => false, 'grouped' => false, 'pinnedValues' => []])
 
 @if($grouped)
     @php
@@ -47,6 +47,9 @@
         @disabled($disabled)
         {{ $control != "" ? 'x-model='.$control : '' }}
     >
+        @foreach ($pinnedValues as $id => $optionName)
+            <option value="{{ $id }}" @selected(old($name, $selected) == $id)>{{ $optionName }}</option>
+        @endforeach
 
         @if($grouped)
             @foreach ($groupedValues as $group => $options)
@@ -54,7 +57,7 @@
                     @foreach ($options as $id => $optionName)
                         <option
                             value="{{ $id }}"
-                            @selected(old($optionName, $selected) == $id)
+                            @selected(old($name, $selected) == $id)
                         >
                             {{ $optionName }}
                         </option>
