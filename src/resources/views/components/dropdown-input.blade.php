@@ -1,4 +1,16 @@
-@props(['name', 'values', 'label' => '', 'selected' => '', 'disabled' => false, 'control' => '', 'copyable' => false])
+@props(['name', 'values', 'label' => '', 'selected' => '', 'disabled' => false, 'control' => '', 'copyable' => false, 'grouped' => false])
+
+@if($grouped)
+    @php
+        $groupedValues = collect($values)
+            ->sortBy(fn ($value) => mb_strtolower(trim(explode(' - ', $value, 2)[1] ?? $value)))
+            ->groupBy(function ($value) {
+                $groupName = trim(explode(' - ', $value, 2)[1] ?? $value);
+                return mb_strtoupper(mb_substr($groupName, 0, 1));
+            })
+            ->sortKeys();
+    @endphp
+@endif
 
 <div class="form-group"
     @if($copyable)
@@ -36,14 +48,29 @@
         {{ $control != "" ? 'x-model='.$control : '' }}
     >
 
-        @foreach ($values as $id => $name)
-            <option
-                value="{{ $id }}"
-                @selected(old($name, $selected) == $id)
-            >
-                {{ $name }}
-            </option>
-        @endforeach
+        @if($grouped)
+            @foreach ($groupedValues as $group => $options)
+                <optgroup label="{{ $group }} ">
+                    @foreach ($options as $id => $optionName)
+                        <option
+                            value="{{ $id }}"
+                            @selected(old($optionName, $selected) == $id)
+                        >
+                            {{ $optionName }}
+                        </option>
+                    @endforeach
+                </optgroup>
+            @endforeach
+        @else
+            @foreach ($values as $id => $name)
+                <option
+                    value="{{ $id }}"
+                    @selected(old($name, $selected) == $id)
+                >
+                    {{ $name }}
+                </option>
+            @endforeach
+        @endif
     </select>
     @if($copyable)
         <small class="text-success" role="status" x-cloak x-show="copied">ŠPP skopírované</small>
