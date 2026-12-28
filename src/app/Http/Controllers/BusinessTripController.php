@@ -55,28 +55,44 @@ class BusinessTripController extends Controller
         // Get sort parameter, default to 'date_created'
         $sort = $request->query('sort', 'date_created');
 
+        $userCategories = [
+            UserType::EMPLOYEE,
+            UserType::PHD_STUDENT,
+            UserType::STUDENT,
+            UserType::EXTERN,
+        ];
+        $selectedUserType = null;
+
         // Check if the user is an admin
         if ($user->hasRole('admin')) {
             // Get filter parameters
             $filter = $request->query('filter');
             $selectedUser = $request->query('user');
+            $userTypeParam = $request->query('user_type');
 
             $validator = Validator::make(
-                ['filter' => $filter, 'user' => $selectedUser],
+                ['filter' => $filter, 'user' => $selectedUser, 'user_type' => $userTypeParam],
                 [
                     'filter' => 'string|nullable',
                     'user' => 'integer|nullable',
+                    'user_type' => 'integer|nullable|in:0,1,2,3',
                     'sort' => 'string|nullable|in:sofia_id,place,date_created,date_start'
                 ]
             );
 
             $trips = BusinessTrip::query();
+            $users = User::getSortedByLastName();
 
             // If the filter parameters are correct
             if (!$validator->fails()) {
                 $selectedUser = User::find($selectedUser);
+                $selectedUserType = $userTypeParam !== null ? UserType::tryFrom((int) $userTypeParam) : null;
 
-                // Only a single parameter can be used
+                if ($selectedUserType) {
+                    $users = $users->where('user_type', $selectedUserType);
+                }
+
+                // Filter trips by status filter or selected user
                 if ($filter) {
                     $trips = match ($filter) {
                         'all' => BusinessTrip::getAll(),
@@ -87,10 +103,13 @@ class BusinessTripController extends Controller
                 } else if ($selectedUser) {
                     $trips = $selectedUser->businessTrips();
                 }
-            }
 
-            // Retrieve filtered trips and all users for admin
-            $users = User::getSortedByLastName();
+                if ($selectedUserType && !$selectedUser) {
+                    $trips = $trips->whereHas('user', function ($query) use ($selectedUserType) {
+                        $query->where('user_type', $selectedUserType->value);
+                    });
+                }
+            }
         } else {
             // Retrieve only user's trips for regular users
             $trips = $user->businessTrips();
@@ -114,6 +133,8 @@ class BusinessTripController extends Controller
         return view('dashboard', [
             'trips' => $trips,
             'users' => $users,
+            'userCategories' => $userCategories,
+            'selectedUserType' => $selectedUserType,
         ]);
     }
 

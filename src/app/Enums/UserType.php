@@ -35,4 +35,20 @@ enum UserType: int
             self::STUDENT, self::EXTERN => true,
         };
     }
+
+    /**
+     * Returns localized plural label for category listings
+     *
+     * @return string
+     */
+    public function labelPlural(): string
+    {
+        return match ($this) {
+            self::EMPLOYEE => 'Zamestnanci',
+            self::PHD_STUDENT => 'Doktorandi',
+            self::STUDENT => 'Študenti',
+            self::EXTERN => 'Externisti',
+            self::ADMIN => 'Administrátori',
+        };
+    }
 }

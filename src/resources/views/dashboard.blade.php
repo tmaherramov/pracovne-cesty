@@ -35,11 +35,11 @@
             <div class="mr-2 btn-group">
                 @if(request('inactive')=='true')
                 <x-link-button color="danger"
-                href="{!!route('homepage', ['filter'=>request('filter'),'sort'=>request('sort'),'inactive'=>'false'])!!}"
+                href="{!!route('homepage', ['filter'=>request('filter'),'user_type'=>$selectedUserType?->value,'sort'=>request('sort'),'inactive'=>'false'])!!}"
                 >Aktívni používatelia</x-link-button>
                 @else
                 <x-link-button color="danger"
-                href="{!!route('homepage', ['filter'=>request('filter'),'sort'=>request('sort'),'inactive'=>'true'])!!}"
+                href="{!!route('homepage', ['filter'=>request('filter'),'user_type'=>$selectedUserType?->value,'sort'=>request('sort'),'inactive'=>'true'])!!}"
                 >Neaktívni používatelia</x-link-button>
                 @endif
             </div>
@@ -67,11 +67,21 @@
                     <x-overview-item :ref="route('homepage', ['filter' => 'unconfirmed', 'sort' => request('sort'), 'inactive' => request('inactive')])"><b>Nepotvrdené</b></x-overview-item>
                     <x-overview-item :ref="route('homepage', ['filter' => 'unaccounted', 'sort' => request('sort'), 'inactive' => request('inactive')])"><b>Nevyúčtované</b></x-overview-item>
 
+                    <div class="my-2"></div>
+
+                    @foreach($userCategories as $category)
+                        <x-overview-item
+                            :ref="route('homepage', ['user_type' => $category->value, 'sort' => request('sort'), 'inactive' => request('inactive')])"
+                            class="{{ $selectedUserType === $category ? 'bg-secondary' : '' }}">
+                            <b class="{{ $selectedUserType === $category ? 'text-white' : '' }}">{{ $category->labelPlural() }}</b>
+                        </x-overview-item>
+                    @endforeach
+
                     <div class="my-3"></div>
 
                     @foreach($users as $user)
                         @if($user['status'] == $visibleUsersStatus)
-                        <x-overview-item :ref="route('homepage', ['user' => $user->id, 'sort' => request('sort'), 'inactive' => request('inactive')])">
+                        <x-overview-item :ref="route('homepage', ['user' => $user->id, 'user_type' => $selectedUserType?->value, 'sort' => request('sort'), 'inactive' => request('inactive')])">
                             {{$user->last_name.' '.$user->first_name.' ' }}</x-overview-item>
                         @endif
                     @endforeach
@@ -95,6 +105,7 @@
                 <form method="GET" action="{{ route('trip.index') }}">
                     <input type="hidden" name="filter" value="{{ request('filter') }}">
                     <input type="hidden" name="user" value="{{ request('user') }}">
+                    <input type="hidden" name="user_type" value="{{ $selectedUserType?->value }}">
                     <input type="hidden" name="inactive" value="{{ request('inactive') }}">
                     <x-content-section title="Usporiadať cesty podľa">
                         <div class="form-row">
