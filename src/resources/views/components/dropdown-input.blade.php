@@ -7,7 +7,7 @@
             ->groupBy(function ($value) {
                 $groupName = trim(explode(' - ', $value, 2)[1] ?? $value);
                 return mb_strtoupper(mb_substr($groupName, 0, 1));
-            })
+            }, true)
             ->sortKeys();
     @endphp
 @endif
