@@ -16,6 +16,7 @@ use App\Models\Expense;
 use App\Models\Reimbursement;
 use App\Models\Staff;
 use App\Models\TripContribution;
+use App\Models\TripPurpose;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
@@ -52,8 +53,19 @@ class BusinessTripController extends Controller
             throw new Exception();
         }
 
-        // Get sort parameter, default to 'date_created'
+        $isAdmin = $user->hasRole('admin');
+
+        $allowedSorts = ['date_created', 'date_start', 'date_end', 'place', 'sofia_id', 'state'];
         $sort = $request->query('sort', 'date_created');
+        if (!in_array($sort, $allowedSorts, true)) {
+            $sort = 'date_created';
+        }
+
+        $defaultDir = $sort === 'place' ? 'asc' : 'desc';
+        $dir = strtolower((string) $request->query('dir', $defaultDir));
+        if (!in_array($dir, ['asc', 'desc'], true)) {
+            $dir = $defaultDir;
+        }
 
         $userCategories = [
             UserType::EMPLOYEE,
@@ -63,20 +75,59 @@ class BusinessTripController extends Controller
         ];
         $selectedUserType = null;
 
+        // Read and validate trip filters (available for both admins and regular users)
+        $search = trim((string) $request->query('q', ''));
+        $stateParam = $request->query('state');
+        $typeParam = $request->query('type');
+        $purposeParam = $request->query('purpose');
+        $dateFrom = $request->query('date_from');
+        $dateTo = $request->query('date_to');
+
+        $tripFilterValidator = Validator::make(
+            [
+                'sort' => $sort,
+                'dir' => $dir,
+                'q' => $search !== '' ? $search : null,
+                'state' => $stateParam,
+                'type' => $typeParam,
+                'purpose' => $purposeParam,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+            ],
+            [
+                'sort' => 'string|in:date_created,date_start,date_end,place,sofia_id,state',
+                'dir' => 'string|in:asc,desc',
+                'q' => 'string|nullable|max:100',
+                'state' => 'integer|nullable|in:0,1,2,3,4,5',
+                'type' => 'integer|nullable|in:0,1',
+                'purpose' => 'integer|nullable|exists:trip_purposes,id',
+                'date_from' => 'date|nullable',
+                'date_to' => 'date|nullable',
+            ]
+        );
+
+        $validatedTripFilters = $tripFilterValidator->fails() ? [] : $tripFilterValidator->validated();
+        $selectedState = isset($validatedTripFilters['state']) ? TripState::tryFrom((int) $validatedTripFilters['state']) : null;
+        $selectedType = isset($validatedTripFilters['type']) ? TripType::tryFrom((int) $validatedTripFilters['type']) : null;
+        $selectedPurposeId = isset($validatedTripFilters['purpose']) ? (int) $validatedTripFilters['purpose'] : null;
+        $validDateFrom = $validatedTripFilters['date_from'] ?? null;
+        $validDateTo = $validatedTripFilters['date_to'] ?? null;
+        $validSearch = $validatedTripFilters['q'] ?? null;
+
         // Check if the user is an admin
-        if ($user->hasRole('admin')) {
+        if ($isAdmin) {
             // Get filter parameters
             $filter = $request->query('filter');
             $selectedUser = $request->query('user');
             $userTypeParam = $request->query('user_type');
 
             $validator = Validator::make(
-                ['filter' => $filter, 'user' => $selectedUser, 'user_type' => $userTypeParam],
+                ['filter' => $filter, 'user' => $selectedUser, 'user_type' => $userTypeParam, 'sort' => $sort],
                 [
                     'filter' => 'string|nullable',
                     'user' => 'integer|nullable',
                     'user_type' => 'integer|nullable|in:0,1,2,3',
-                    'sort' => 'string|nullable|in:sofia_id,place,date_created,date_start'
+                    'sort' => 'string|nullable|in:date_created,date_start,date_end,place,sofia_id,state',
                 ]
             );
 
@@ -92,16 +143,16 @@ class BusinessTripController extends Controller
                     $users = $users->where('user_type', $selectedUserType);
                 }
 
-                // Filter trips by status filter or selected user
-                if ($filter) {
+                // Filter trips by selected user first; status filter is skipped when explicit state is chosen
+                if ($selectedUser) {
+                    $trips = $selectedUser->businessTrips();
+                } else if ($filter && $selectedState === null) {
                     $trips = match ($filter) {
                         'all' => BusinessTrip::getAll(),
                         'unconfirmed' => BusinessTrip::unconfirmed(),
                         'unaccounted' => BusinessTrip::unaccounted(),
                         default => BusinessTrip::query(),
                     };
-                } else if ($selectedUser) {
-                    $trips = $selectedUser->businessTrips();
                 }
 
                 if ($selectedUserType && !$selectedUser) {
@@ -117,17 +168,78 @@ class BusinessTripController extends Controller
             $users = null;
         }
 
-        // Apply sorting based on the 'sort' parameter
+        // Apply trip parameter filters
+        if ($selectedState !== null) {
+            $trips = $trips->where('state', $selectedState->value);
+        }
+
+        if ($selectedType !== null) {
+            $trips = $trips->where('type', $selectedType->value);
+        }
+
+        if ($selectedPurposeId !== null) {
+            $trips = $trips->where('trip_purpose_id', $selectedPurposeId);
+        }
+
+        if ($validDateFrom !== null) {
+            $trips = $trips->whereDate('datetime_start', '>=', $validDateFrom);
+        }
+
+        if ($validDateTo !== null) {
+            $trips = $trips->whereDate('datetime_start', '<=', $validDateTo);
+        }
+
+        if ($validSearch !== null) {
+            $like = '%' . $validSearch . '%';
+            $trips = $trips->where(function ($query) use ($like, $isAdmin) {
+                $query->where('place', 'like', $like)
+                    ->orWhere('sofia_id', 'like', $like);
+
+                if ($isAdmin) {
+                    $query->orWhereHas('user', function ($userQuery) use ($like) {
+                        $userQuery->where('first_name', 'like', $like)
+                            ->orWhere('last_name', 'like', $like)
+                            ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like])
+                            ->orWhereRaw("CONCAT(last_name, ' ', first_name) LIKE ?", [$like]);
+                    });
+                }
+            });
+        }
+
+        // Apply sorting based on the 'sort' and 'dir' parameters
+        $sqlDir = $dir === 'asc' ? 'ASC' : 'DESC';
         $trips = match ($sort) {
-            'date_created' => $trips->orderBy('created_at', 'desc'),
-            'date_start' => $trips->orderBy('datetime_start', 'asc'),
-            'place' => $trips->orderBy('place', 'asc'),
-            'sofia_id' => $trips->orderByRaw('CAST(sofia_id AS UNSIGNED) DESC'),
-            default => $trips,
+            'date_created' => $trips->orderBy('created_at', $dir)->orderBy('id', $dir),
+            'date_start' => $trips
+                ->orderByRaw('datetime_start IS NULL')
+                ->orderBy('datetime_start', $dir)
+                ->orderBy('id', 'desc'),
+            'date_end' => $trips
+                ->orderByRaw('datetime_end IS NULL')
+                ->orderBy('datetime_end', $dir)
+                ->orderBy('id', 'desc'),
+            'place' => $trips
+                ->orderByRaw("LOWER(place) {$sqlDir}")
+                ->orderBy('id', 'desc'),
+            'sofia_id' => $trips
+                ->orderByRaw("CASE WHEN sofia_id IS NULL OR TRIM(sofia_id) = '' OR TRIM(sofia_id) = '0000' THEN 1 ELSE 0 END ASC")
+                ->orderByRaw("CASE WHEN sofia_id REGEXP '^[0-9]+$' THEN 0 ELSE 1 END ASC")
+                ->orderByRaw("CASE WHEN sofia_id REGEXP '^[0-9]+$' THEN CAST(sofia_id AS UNSIGNED) END {$sqlDir}")
+                ->orderBy('sofia_id', $dir)
+                ->orderBy('id', 'desc'),
+            'state' => $trips->orderBy('state', $dir)->orderBy('id', 'desc'),
+            default => $trips->orderBy('created_at', 'desc')->orderBy('id', 'desc'),
         };
 
         // Paginate the results
         $trips = $trips->paginate(10)->withQueryString();
+
+        $hasActiveFilters = $validSearch !== null
+            || $selectedState !== null
+            || $selectedType !== null
+            || $selectedPurposeId !== null
+            || $validDateFrom !== null
+            || $validDateTo !== null;
 
         // Return the dashboard view with trips and users
         return view('dashboard', [
@@ -135,6 +247,12 @@ class BusinessTripController extends Controller
             'users' => $users,
             'userCategories' => $userCategories,
             'selectedUserType' => $selectedUserType,
+            'sort' => $sort,
+            'dir' => $dir,
+            'tripStates' => TripState::cases(),
+            'tripTypes' => TripType::cases(),
+            'tripPurposes' => TripPurpose::orderBy('name')->get(),
+            'hasActiveFilters' => $hasActiveFilters,
         ]);
     }
 
