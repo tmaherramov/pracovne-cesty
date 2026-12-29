@@ -26,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -167,14 +168,7 @@ class BusinessTripController extends Controller
         $validatedTripData = array_merge($validatedTripData,
             $request->validate([
                 'event_url' => 'nullable|url|max:200',
-                'spp_symbol_id' => 'required'
             ]));
-
-        if (!$request->filled('spp_symbol_id')) {
-            return redirect()->back()
-                ->withInput()
-                ->withErrors(['spp_symbol_id' => 'ŠPP je povinné.']);
-        }
 
         [$isReimbursement, $validatedReimbursementData] = self::validateReimbursementData($request);
         [$isConferenceFee, $validatedConferenceFeeData] = self::validateConferenceFeeData($request);
@@ -434,7 +428,6 @@ class BusinessTripController extends Controller
                     $validatedTripData = array_merge($validatedTripData,
                     $request->validate([
                         'event_url' => 'nullable|url|max:200',
-                        'spp_symbol_id' => 'required'
                     ]));
 
                     break;
@@ -806,6 +799,9 @@ class BusinessTripController extends Controller
         $templatePath = "latex.$templateName";
 
         $SECRETARY_ID = 13;   // this should probably better go to some config...
+        $sppDisplayValue = $trip->spp_without_reimbursement
+            ? 'Bez náhrad'
+            : ($trip->sppSymbol?->spp_symbol ?? '');
 
         $data = [];
         switch ($docType) {
@@ -837,9 +833,9 @@ class BusinessTripController extends Controller
                 $dean = Staff::where('position', PositionTitle::DEAN)->first();
                 $secretary = Staff::where('position', PositionTitle::SECRETARY)->first();
 
-		$grantee_id = $trip->sppSymbol->grantee;
+		$grantee_id = $trip->sppSymbol?->grantee;
                 $grantee_name = "";
-		if ($grantee_id != $SECRETARY_ID) // secretary is used for SPP that should have the field empty to be filled manually
+		if ($grantee_id && $grantee_id != $SECRETARY_ID) // secretary is used for SPP that should have the field empty to be filled manually
                    $grantee_name = User::getFullNameOfUserWithID($grantee_id);
 
                 $data = [
@@ -859,9 +855,9 @@ class BusinessTripController extends Controller
                             ->tripPurpose
                             ->name . (isset($trip->purpose_details) ? ' -- ' . $trip->purpose_details : ''),
                     'fund' => "",
-                    'functionalRegion' => $trip->sppSymbol->functional_region ?? "",
-                    'financialCentre' => $trip->sppSymbol->financial_centre ?? "",
-                    'sppSymbol' => $trip->sppSymbol->spp_symbol ?? "",
+                    'functionalRegion' => $trip->sppSymbol?->functional_region ?? "",
+                    'financialCentre' => $trip->sppSymbol?->financial_centre ?? "",
+                    'sppSymbol' => $sppDisplayValue,
                     'account' => $trip->type === TripType::DOMESTIC ? '631001' : '631002',
                     'grantee' => $grantee_name,
                     'iban' => $trip->iban,
@@ -884,17 +880,17 @@ class BusinessTripController extends Controller
                 $fin_director = Staff::where('position', PositionTitle::FINANCIAL_DIRECTOR)->first();
                 $secretary = Staff::where('position', PositionTitle::SECRETARY)->first();
 
-		$grantee_id = $trip->sppSymbol->grantee;
+		$grantee_id = $trip->sppSymbol?->grantee;
                 $grantee_name = "";
-		if ($grantee_id != $SECRETARY_ID) // secretary is used for SPP that should have the field empty to be filled manually
+		if ($grantee_id && $grantee_id != $SECRETARY_ID) // secretary is used for SPP that should have the field empty to be filled manually
                    $grantee_name = User::getFullNameOfUserWithID($grantee_id);
 
                 $data = [
                     'amount' => $trip->conferenceFee->amount ?? "",
                     'source' => "",
-                    'sppSymbol' => $trip->sppSymbol->spp_symbol ?? "",
-                    'functionalRegion' => $trip->sppSymbol->functional_region ?? "",
-                    'financialCentre' => $trip->sppSymbol->financial_centre ?? "",
+                    'sppSymbol' => $sppDisplayValue,
+                    'functionalRegion' => $trip->sppSymbol?->functional_region ?? "",
+                    'financialCentre' => $trip->sppSymbol?->financial_centre ?? "",
                     'purposeDetails' => 'Úhrada vložného',
                     'daiChair' => $dai_chair->incumbent_name ?? "",
                     'finDirector' => $fin_director->incumbent_name ?? "",
@@ -913,9 +909,9 @@ class BusinessTripController extends Controller
                     'grantee' => $trip->conferenceFee->organiser_name ?? "---",
                     'source' => "",
                     'address' => $trip->conferenceFee->organiser_address ?? "---",
-                    'functionalRegion' => $trip->sppSymbol->functional_region ?? "",
-                    'sppSymbol' => $trip->sppSymbol->spp_symbol ?? "",
-                    'financialCentre' => $trip->sppSymbol->financial_centre ?? "",
+                    'functionalRegion' => $trip->sppSymbol?->functional_region ?? "",
+                    'sppSymbol' => $sppDisplayValue,
+                    'financialCentre' => $trip->sppSymbol?->financial_centre ?? "",
                     'iban' => $trip->conferenceFee->iban ?? "",
                 ];
                 break;
@@ -957,7 +953,7 @@ class BusinessTripController extends Controller
                     'placeEnd' => $trip->place_end,
                     'timeEnd' => $trip->datetime_end->format('H.i'),
 
-                    'sppSymbol' => $trip->sppSymbol->spp_symbol,
+                    'sppSymbol' => $sppDisplayValue,
                     'transportation' => $trip->transport->name,
 
                     // Cestovne
@@ -1024,7 +1020,7 @@ class BusinessTripController extends Controller
                     'placeEnd' => $trip->place_end,
                     'datetimeBorderCrossingEnd' => $trip->datetime_border_crossing_end->format('d.m.Y H.i'),
 
-                    'sppSymbol' => $trip->sppSymbol->spp_symbol,
+                    'sppSymbol' => $sppDisplayValue,
                     'transportation' => $trip->transport->name,
 
                     // Cestovne
@@ -1075,6 +1071,8 @@ class BusinessTripController extends Controller
         }
 
         try {
+            File::ensureDirectoryExists(storage_path(config('laratex.tempPath')));
+
             Log::info("Creating PDF object with template view path: " . $templatePath);
 
             return (new LaraTeX($templatePath))
@@ -1084,6 +1082,104 @@ class BusinessTripController extends Controller
         } catch (Exception $e) {
             Log::error("Error creating PDF object: " . $e->getMessage());
             return response()->json(['error' => 'Failed to create PDF object: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function downloadPrintableForm(BusinessTrip $trip): BinaryFileResponse|JsonResponse
+    {
+        if ($trip->state !== TripState::CONFIRMED) {
+            return response()->json(['error' => 'Form is available only for confirmed trips.'], 403);
+        }
+
+        $trip->load([
+            'user',
+            'country',
+            'transport',
+            'tripPurpose',
+            'sppSymbol.granteeUser',
+            'reimbursement.sppSymbol.granteeUser',
+            'conferenceFee',
+            'contributions',
+        ]);
+
+        $formatSpp = static function ($spp): string {
+            if (!$spp) {
+                return '';
+            }
+
+            $details = array_filter([$spp->agency, $spp->acronym]);
+            $grantee = $spp->granteeUser
+                ? $spp->granteeUser->first_name . ' ' . $spp->granteeUser->last_name
+                : 'Unknown';
+
+            if ($spp->granteeUser?->academic_degrees) {
+                $grantee .= ' (' . $spp->granteeUser->academic_degrees . ')';
+            }
+
+            return $spp->spp_symbol . ' - '
+                . (count($details) ? implode(', ', $details) . ', ' : '')
+                . $grantee;
+        };
+
+        $data = [
+            'tripTitle' => $trip->tripPurpose->name . ' ' . $trip->place,
+            'tripType' => $trip->type->inSlovak(),
+            'tripState' => $trip->state->inSlovak(),
+            'sofiaId' => $trip->sofia_id,
+            'firstName' => $trip->user->first_name,
+            'lastName' => $trip->user->last_name,
+            'academicDegrees' => $trip->user->academic_degrees ?? '',
+            'address' => $trip->user->address ?? '',
+            'personalId' => $trip->user->personal_id ?? '',
+            'personalIdAttendance' => $trip->user->personal_id_dochadzka ?? '',
+            'department' => $trip->user->department ?? '',
+            'iban' => $trip->iban ?? '',
+            'placeStart' => $trip->place_start,
+            'datetimeStart' => $trip->datetime_start->format('d.m.Y H:i'),
+            'placeEnd' => $trip->place_end,
+            'datetimeEnd' => $trip->datetime_end->format('d.m.Y H:i'),
+            'transport' => $trip->transport->name,
+            'destination' => $trip->place,
+            'country' => $trip->country->name,
+            'purpose' => $trip->tripPurpose->name,
+            'purposeDetails' => $trip->purpose_details ?? '',
+            'coTravelers' => array_values(array_filter(array_map(
+                'trim',
+                preg_split('/\R/', $trip->co_travelers ?? '')
+            ), static fn ($name) => $name !== '')),
+            'sppSymbol' => $trip->spp_without_reimbursement
+                ? 'Bez náhrad'
+                : $formatSpp($trip->sppSymbol),
+            'hasReimbursement' => $trip->reimbursement !== null,
+            'reimbursementSppSymbol' => $formatSpp($trip->reimbursement?->sppSymbol),
+            'reimbursementDate' => $trip->reimbursement?->reimbursement_date?->format('d.m.Y') ?? '',
+            'hasConferenceFee' => $trip->conferenceFee !== null,
+            'organiserName' => $trip->conferenceFee?->organiser_name ?? '',
+            'organiserAddress' => $trip->conferenceFee?->organiser_address ?? '',
+            'organiserIco' => $trip->conferenceFee?->ico ?? '',
+            'organiserIban' => $trip->conferenceFee?->iban ?? '',
+            'conferenceFeeAmount' => $trip->conferenceFee?->amount ?? '',
+            'hasContributionsSection' => $trip->user->user_type->isExternal(),
+            'contributionOptions' => Contribution::all()->map(function ($contribution) use ($trip) {
+                $selectedContribution = $trip->contributions->firstWhere('id', $contribution->id);
+
+                return [
+                    'name' => $contribution->name,
+                    'detail' => $selectedContribution?->pivot->detail ?? '',
+                ];
+            }),
+            'tripNote' => $trip->note ?: 'K tejto pracovnej ceste nebola pridaná žiadna poznámka.',
+        ];
+
+        try {
+            File::ensureDirectoryExists(storage_path(config('laratex.tempPath')));
+
+            return (new LaraTeX('latex.printable_trip_form'))
+                ->with($data)
+                ->download("{$trip->sofia_id}_{$trip->user->last_name}_pracovna_cesta.pdf");
+        } catch (Exception $e) {
+            Log::error('Error creating printable trip form PDF: ' . $e->getMessage());
+            return response()->json(['error' => 'Failed to generate printable trip form.'], 500);
         }
     }
 
@@ -1164,6 +1260,14 @@ class BusinessTripController extends Controller
      */
     private static function validateFixedTripData(Request $request): array
     {
+        $withoutReimbursement = $request->input('spp_symbol_id') === 'without_reimbursement';
+
+        if ($withoutReimbursement && $request->has('reimbursement')) {
+            throw ValidationException::withMessages([
+                'reimbursement' => 'Možnosť Bez náhrad nie je možné kombinovať s refundáciou.',
+            ]);
+        }
+
         $validatedData = $request->validate([
             'iban' => 'required|string|max:34',
             'country_id' => 'required|exists:countries,id',
@@ -1171,8 +1275,14 @@ class BusinessTripController extends Controller
             'place' => 'required|string|max:200',
             'trip_purpose_id' => 'required|integer|min:0',
             'purpose_details' => 'nullable|string|max:200',
-            'spp_symbol_id' => 'required|exists:spp_symbols,id',
+            'co_travelers' => 'nullable|string|max:1000',
+            'spp_symbol_id' => $withoutReimbursement
+                ? 'required|in:without_reimbursement'
+                : 'nullable|exists:spp_symbols,id',
         ]);
+
+        $validatedData['spp_without_reimbursement'] = $withoutReimbursement;
+        $validatedData['spp_symbol_id'] = $withoutReimbursement ? null : ($validatedData['spp_symbol_id'] ?? null);
 
         // Set the type of trip based on the selected country
         $selectedCountry = $validatedData['country_id'];

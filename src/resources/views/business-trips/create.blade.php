@@ -123,7 +123,11 @@
                              :selected="$old_transport_id" />
                     </div>
                 </div>
-
+                <div class="form-row">
+                    <div class="col-12">
+                        <x-textarea name="co_travelers" label="Spolucestujúci" :rows="4" />
+                    </div>
+                </div>
             </x-content-section>
 
             <x-content-section title="Cieľ cesty">
@@ -143,7 +147,7 @@
                              :selected="$old_trip_purpose_id" />
                     </div>
                     <div class="col-md col-12">
-                        <x-textarea name="purpose_details" label="Špecifikácia účelu"></x-textarea>
+                        <x-textarea name="purpose_details" label="Inštitúcia"></x-textarea>
                     </div>
                 </div>
 
@@ -182,19 +186,22 @@
             @php
                 $reimbursementShow = old('reimbursement');
             @endphp
-            <x-content-section title="Financovanie" x-data="{reimbursementShow: {{$reimbursementShow ? 'true' : 'false'}} }">
+            <x-content-section title="Financovanie" x-data="{reimbursementShow: {{$reimbursementShow ? 'true' : 'false'}} }"
+                              x-on:change="if ($event.target.name === 'spp_symbol_id') { const noReimbursement = $event.target.value === 'without_reimbursement'; const refundCheckbox = $el.querySelector('input[name=reimbursement]'); refundCheckbox.disabled = noReimbursement; if (noReimbursement) { refundCheckbox.checked = false; reimbursementShow = false; } }">
                 <x-slot:description>
+                    Ak vyberiete možnosť <b>Bez náhrad</b>, nebudú Vám preplatené žiadne výdavky počas pracovnej cesty.
                     V prípade refundácie, prosím, vyberte ako <b>ŠPP prvok 2</b> ten prvok, z ktorého budú peniaze neskôr
                     vrátené do <b>ŠPP prvku 1</b>. Ako <b>dátum vrátenia peňazí</b> uveďte iba orientačný, predpokladaný dátum.
                 </x-slot:description>
                 <div class="form-row align-items-center">
                     <div class="col-md col-12">
                         <x-dropdown-input name="spp_symbol_id" label="ŠPP prvok 1 (vyberte prázdny, ak sa doplní ručne):" :values="$spp_symbols"
-                           :selected="$old_spp_symbol_id" />
+                           :selected="$old_spp_symbol_id" :pinned-values="['' => '', 'without_reimbursement' => 'Bez náhrad']" copyable :grouped="true" />
 
                     </div>
                     <div class="col-md col-12">
-                        <x-checkbox name="reimbursement" label="Refundovať" control="reimbursementShow"></x-checkbox>
+                        <x-checkbox name="reimbursement" label="Refundovať" control="reimbursementShow"
+                                    :disabled="$old_spp_symbol_id === 'without_reimbursement'"></x-checkbox>
                     </div>
                 </div>
                 <x-hideable-section control="reimbursementShow">
@@ -202,7 +209,7 @@
                         <div class="col-md col-12">
                             <x-dropdown-input name="reimbursement_spp_symbol_id" label="ŠPP prvok 2"
 					      :values="$spp_symbols"
-                                              :selected="$old_reimbursement_spp_symbol_id"/>
+                                              :selected="$old_reimbursement_spp_symbol_id" copyable :grouped="true"/>
                         </div>
                         <div class="col-md col-12">
                             <x-simple-input name="reimbursement_date" type="date" label="Dátum vrátenia peňazí"/>

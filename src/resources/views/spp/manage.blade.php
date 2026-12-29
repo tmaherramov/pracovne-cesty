@@ -13,7 +13,7 @@ $isEditMode = isset($editing_spp);
                 <x-content-section title="Deaktivácia">
                     <div class="form-row">
                         <div class="col-md-6 col-12">
-                            <x-dropdown-input name="spp" :values="$spp_symbols" label="ŠPP prvok:" :selected="$old_spp"></x-dropdown-input>
+                            <x-dropdown-input name="spp" :values="$spp_symbols" label="ŠPP prvok:" :selected="$old_spp" copyable></x-dropdown-input>
                         </div>
                         <div class="col-md-6 col-12">
                             <div class="d-flex justify-content-md-start justify-content-end h-100">
@@ -35,7 +35,7 @@ $isEditMode = isset($editing_spp);
                 <x-content-section title="Aktivácia">
                     <div class="form-row">
                         <div class="col-md-6 col-12">
-                            <x-dropdown-input name="spp" :values="$deactivated_symbols" label="ŠPP prvok:"></x-dropdown-input>
+                            <x-dropdown-input name="spp" :values="$deactivated_symbols" label="ŠPP prvok:" copyable></x-dropdown-input>
                         </div>
                         <div class="col-md-6 col-12">
                             <div class="d-flex justify-content-md-start justify-content-end h-100">
