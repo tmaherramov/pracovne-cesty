@@ -48,6 +48,7 @@
 \newcommand{\conferenceFeeAmount}{@latex($conferenceFeeAmount)}
 \newcommand{\tripNote}{@latex($tripNote)}
 \newcommand{\checkbox}{\fbox{\rule{0pt}{2mm}\hspace{2mm}}}
+\newcommand{\checkedcheckbox}{\fbox{\rule{0pt}{2mm}\textbf{X}}}
 
 \newcommand{\sectionTitle}[1]{%
     \par\vspace{10pt}%
@@ -133,7 +134,11 @@
 \sectionTitle{Financovanie}
 \field{ŠPP prvok 1}{\sppSymbol}
 \vspace{6pt}
+@if($hasReimbursement)
+\noindent\checkedcheckbox\hspace{5pt}Refundovať\par
+@else
 \noindent\checkbox\hspace{5pt}Refundovať\par
+@endif
 @if($hasReimbursement)
 \vspace{4pt}
 \begin{tabularx}{\linewidth}{@{}XX@{}}
@@ -142,7 +147,11 @@
 @endif
 
 \sectionTitle{Úhrada konferenčného poplatku}
+@if($hasConferenceFee)
+\noindent\checkedcheckbox\hspace{5pt}Mám záujem o úhradu konferenčného poplatku pred cestou priamo z pracoviska\par
+@else
 \noindent\checkbox\hspace{5pt}Mám záujem o úhradu konferenčného poplatku pred cestou priamo z pracoviska\par
+@endif
 @if($hasConferenceFee)
 \vspace{6pt}
 \begin{tabularx}{\linewidth}{@{}XX@{}}

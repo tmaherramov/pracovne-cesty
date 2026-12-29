@@ -186,7 +186,8 @@
             @php
                 $reimbursementShow = old('reimbursement');
             @endphp
-            <x-content-section title="Financovanie" x-data="{reimbursementShow: {{$reimbursementShow ? 'true' : 'false'}} }">
+            <x-content-section title="Financovanie" x-data="{reimbursementShow: {{$reimbursementShow ? 'true' : 'false'}} }"
+                              x-on:change="if ($event.target.name === 'spp_symbol_id') { const noReimbursement = $event.target.value === 'without_reimbursement'; const refundCheckbox = $el.querySelector('input[name=reimbursement]'); refundCheckbox.disabled = noReimbursement; if (noReimbursement) { refundCheckbox.checked = false; reimbursementShow = false; } }">
                 <x-slot:description>
                     Ak vyberiete možnosť <b>Bez náhrad</b>, nebudú Vám preplatené žiadne výdavky počas pracovnej cesty.
                     V prípade refundácie, prosím, vyberte ako <b>ŠPP prvok 2</b> ten prvok, z ktorého budú peniaze neskôr
@@ -199,7 +200,8 @@
 
                     </div>
                     <div class="col-md col-12">
-                        <x-checkbox name="reimbursement" label="Refundovať" control="reimbursementShow"></x-checkbox>
+                        <x-checkbox name="reimbursement" label="Refundovať" control="reimbursementShow"
+                                    :disabled="$old_spp_symbol_id === 'without_reimbursement'"></x-checkbox>
                     </div>
                 </div>
                 <x-hideable-section control="reimbursementShow">

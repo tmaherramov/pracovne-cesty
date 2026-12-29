@@ -324,6 +324,7 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
             <x-content-section
                 title="Financovanie"
                 x-data="{reimbursementShow: {{ old('reimbursement', $isReimbursed) ? 'true' : 'false' }} }"
+                x-on:change="if ($event.target.name === 'spp_symbol_id') { const noReimbursement = $event.target.value === 'without_reimbursement'; const refundCheckbox = $el.querySelector('input[name=reimbursement]'); refundCheckbox.disabled = noReimbursement; if (noReimbursement) { refundCheckbox.checked = false; reimbursementShow = false; } }"
                 :disabled="(!$isAdmin && $tripState != TripState::NEW) || $tripState == TripState::CANCELLED">
 
                 <x-slot:description>
@@ -341,6 +342,7 @@ if (is_null($old_sofia_id)) $old_sofia_id = $trip->sofia_id;
                     </div>
                     <div class="col-md col-12">
                         <x-checkbox name="reimbursement" label="Refundovať" control="reimbursementShow"
+                                    :disabled="$old_spp_symbol_id === 'without_reimbursement'"
                                     :checked="$isReimbursed"></x-checkbox>
                     </div>
                 </div>

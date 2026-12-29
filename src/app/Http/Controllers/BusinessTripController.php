@@ -1262,6 +1262,12 @@ class BusinessTripController extends Controller
     {
         $withoutReimbursement = $request->input('spp_symbol_id') === 'without_reimbursement';
 
+        if ($withoutReimbursement && $request->has('reimbursement')) {
+            throw ValidationException::withMessages([
+                'reimbursement' => 'Možnosť Bez náhrad nie je možné kombinovať s refundáciou.',
+            ]);
+        }
+
         $validatedData = $request->validate([
             'iban' => 'required|string|max:34',
             'country_id' => 'required|exists:countries,id',
