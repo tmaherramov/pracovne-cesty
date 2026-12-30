@@ -18,6 +18,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossOrigin="anonymous"></script>
     <script src="https://kit.fontawesome.com/d99df24710.js" crossOrigin="anonymous"></script>
+    <script defer src="{{asset('js/iban.js')}}"></script>
 </head>
 
 <body class="d-flex flex-column min-vh-100">
